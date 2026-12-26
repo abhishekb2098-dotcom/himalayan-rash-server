@@ -1,0 +1,18 @@
+# render.com reads this file: New, Blueprint, choose this repository, Apply.
+services:
+  - type: web
+    name: himalayan-rash-server
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: "true"
+    startCommand: node server/index.mjs
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SERVE_GAME
+        value: "0"
+      - key: TRUST_PROXY
+        value: "1"

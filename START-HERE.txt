@@ -1,0 +1,15 @@
+PLAY WITH FRIENDS ON THE SAME WI-FI (up to 10 players)
+
+1. On a computer, install Node.js from https://nodejs.org (the LTS button).
+2. Unzip this folder on the computer.
+3. Open a command window in this folder.
+   Windows: open the folder, click the address bar, type cmd, press Enter.
+4. Type:   node server/index.mjs     and press Enter.
+   If Windows asks, tick Private networks and choose Allow.
+5. The window shows an address such as 192.168.1.5:8080
+6. In the app on every phone: Settings, Online, type that address.
+7. Tap Play with friends. One player creates a room and shares the code.
+
+Every phone needs the version 1.7 app and the same Wi-Fi as the computer.
+Keep the window open while you play.
+Friends in other places need a web host: see server/README.md

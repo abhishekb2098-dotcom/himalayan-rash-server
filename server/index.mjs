@@ -1,0 +1,25 @@
+// Himalayan Rash online server. Start: node server/index.mjs   (Node 20 or newer, nothing to install)
+// Settings by environment variable: PORT (8080), HOST (0.0.0.0), SERVE_GAME=0 to run without the game files, TRUST_PROXY=1 behind a host that adds X-Forwarded-For.
+import { createServer } from 'node:http'; import { readFile, stat } from 'node:fs/promises'; import { extname, join, normalize, sep } from 'node:path'; import { fileURLToPath } from 'node:url'; import { networkInterfaces } from 'node:os'; import { gzipSync } from 'node:zlib';
+import { Socket, isUpgrade } from './ws.mjs'; import { Hub } from './rooms.mjs';
+const PORT = +process.argv[2] || +process.env.PORT || 8080, HOST = process.env.HOST || '0.0.0.0', GAME = process.env.SERVE_GAME !== '0', PROXY = process.env.TRUST_PROXY === '1', root = fileURLToPath(new URL('..', import.meta.url)), hub = new Hub(process.env.HR_LIMITS ? JSON.parse(process.env.HR_LIMITS) : {}), t0 = Date.now(), zip = new Map();
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.txt': 'text/plain' }, OPEN = /^\/(index\.html|styles\.css|(src|assets|vendor)\/.+)$/;
+const ip = q => String((PROXY && String(q.headers['x-forwarded-for'] || '').split(',')[0].trim()) || q.socket.remoteAddress || '').slice(0, 64);
+const http = createServer({ headersTimeout: 10000, requestTimeout: 20000, maxHeaderSize: 8192 }, async (q, r) => {
+  r.setHeader('X-Content-Type-Options', 'nosniff'); r.setHeader('Referrer-Policy', 'no-referrer'); const end = (c, t, y = 'text/plain') => { r.writeHead(c, { 'content-type': y, 'cache-control': 'no-store' }); r.end(q.method === 'HEAD' ? undefined : t); };
+  try {
+    if (q.method !== 'GET' && q.method !== 'HEAD') return end(405, 'Not allowed'); let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/health') return end(200, JSON.stringify({ ok: true, rooms: hub.rooms.size, players: hub.socks.size, up: Math.round((Date.now() - t0) / 1000) }), types['.json']);
+    if (!GAME) return end(p === '/' ? 200 : 404, p === '/' ? 'The Himalayan Rash server is running.' : 'Not found'); if (p === '/') p = '/index.html'; const f = normalize(join(root, p)); if (!OPEN.test(p) || p.includes('\0') || /(^|\/)\./.test(p) || !f.startsWith(root.endsWith(sep) ? root : root + sep)) return end(404, 'Not found');
+    const st = await stat(f); if (!st.isFile()) return end(404, 'Not found'); const tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`, x = extname(f), h = { 'content-type': types[x] || 'application/octet-stream', 'cache-control': 'no-cache', etag: tag }; if (q.headers['if-none-match'] === tag) { r.writeHead(304, h); return r.end(); }
+    let b; if (['.html', '.js', '.css', '.json'].includes(x) && /\bgzip\b/.test(q.headers['accept-encoding'] || '')) { const k = f + tag; b = zip.get(k); if (!b) { b = await readFile(f); if (x === '.html') b = mark(b); b = gzipSync(b); if (zip.size > 400) zip.clear(); zip.set(k, b); } h['content-encoding'] = 'gzip'; h.vary = 'accept-encoding'; } else { b = await readFile(f); if (x === '.html') b = mark(b); } h['content-length'] = b.length; r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : b);
+  } catch { if (!r.headersSent) end(404, 'Not found'); else r.destroy(); }
+});
+/** Tells the page that the address it came from is also the game server. */
+const mark = b => Buffer.from(b.toString().replace('<head>', '<head><meta name="hr-server" content="same">'));
+http.on('upgrade', (q, s, head) => { s.on('error', () => s.destroy()); const no = c => { s.end(`HTTP/1.1 ${c}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); }, a = ip(q); if (!isUpgrade(q) || !/^\/(ws)?(\?|$)/.test(q.url)) return no('400 Bad Request'); if (!hub.admit(a)) return no('503 Service Unavailable'); hub.connect(new Socket(q, s, head), a); });
+http.on('clientError', (e, s) => { if (s.writable) s.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); else s.destroy(); });
+http.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Close the other program, or start with another number: node server/index.mjs 8090` : e.message); process.exit(1); });
+http.listen(PORT, HOST, () => {
+  console.log(`Himalayan Rash server is running.\n  On this computer:  http://localhost:${PORT}`); if (HOST === '0.0.0.0') for (const L of Object.values(networkInterfaces())) for (const n of L) if (n.family === 'IPv4' && !n.internal) console.log(`  On your Wi-Fi:     http://${n.address}:${PORT}   (in the app: Settings, Online, type ${n.address}:${PORT})`); console.log('Leave this window open while you play. Press Ctrl and C to stop.');
+});
+let ending = false; for (const k of ['SIGTERM', 'SIGINT']) process.on(k, () => { if (ending) process.exit(0); ending = true; console.log('Stopping'); hub.stop(); http.close(() => process.exit(0)); http.closeAllConnections?.(); setTimeout(() => process.exit(0), 2000).unref(); });
