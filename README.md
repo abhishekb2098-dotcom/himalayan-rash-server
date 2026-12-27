@@ -1,6 +1,6 @@
-# Himalayan Rash server
+# Road Rash: India Unleashed server
 
-Lets up to 10 friends race together in Himalayan Rash. It needs only Node.js 20 or newer; there is nothing to install.
+Lets up to 10 friends race together (version 5 of the game). It needs only Node.js 20 or newer; there is nothing to install.
 
 ## Put it online with Render
 
