@@ -1,5 +1,5 @@
 // The language spoken between the game and the online server. Used by both, so it has no browser or Node code in it.
-export const VERSION = 2, MAX_PLAYERS = 10, BOT = 10, HZ = 15, GRACE = 30000, START_IN = 4500;
+export const VERSION = 3, MAX_PLAYERS = 10, BOT = 10, HZ = 15, GRACE = 30000, START_IN = 4500;
 export const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', CODE_LEN = 5;
 export const LENGTHS = { short: ['Short', 0.55], normal: ['Normal', 1], long: ['Long', 1.4] };
 export const TRAFFIC = { none: ['None', 0], light: ['Light', 0.4], normal: ['Normal', 0.75], heavy: ['Heavy', 1.15] };
